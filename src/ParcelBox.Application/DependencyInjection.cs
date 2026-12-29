@@ -5,6 +5,7 @@ using ParcelBox.Application.Interfaces.Services;
 using ParcelBox.Application.Policies;
 using ParcelBox.Application.Services;
 using ParcelBox.Application.Services.CompartmentSelection;
+using ParcelBox.Application.Services.Services;
 
 namespace ParcelBox.Application;
 
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IPickupCodeReissueService, PickupCodeReissueService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IParcelReturnService, ParcelReturnService>();
+        services.AddScoped<IDelegationService, DelegationService>();
         services.TryAddSingleton<IParcelReturnPolicy>(new ParcelReturnPolicy());
         services.AddSingleton(TimeProvider.System);
 
