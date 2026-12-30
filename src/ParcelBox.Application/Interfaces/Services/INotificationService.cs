@@ -10,4 +10,5 @@ public interface INotificationService
     Task<PickupMessageStatus> SendPickupReminderAsync(ParcelNoticeDto notice, CancellationToken cancellationToken);
 
     Task<PickupMessageStatus> SendReturnNoticeAsync(ParcelNoticeDto notice, CancellationToken cancellationToken);
-}
+    Task<PickupMessageStatus> SendDelegationNotificationAsync(DelegationCreatedNotificationDto notification, CancellationToken cancellationToken);
+    Task<PickupMessageStatus> SendDelegationRevokedNotificationAsync(DelegationRevokedNotificationDto notification, CancellationToken cancellationToken);}

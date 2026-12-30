@@ -56,4 +56,22 @@ public sealed class NotificationService : INotificationService
     {
         return deadline.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
     }
+
+    public Task<PickupMessageStatus> SendDelegationNotificationAsync(DelegationCreatedNotificationDto notification, CancellationToken cancellationToken)
+    {
+        var message = new OutboundMessageDto(
+            notification.DelegatePhone,
+            $"You have been delegated to pick up parcel {notification.TrackingCode}. Your pickup code is: {notification.QrCode}. It expires at {FormatDeadline(notification.ExpiresAt)}.");
+
+        return SendAsync(message, cancellationToken);
+    }
+
+    public Task<PickupMessageStatus> SendDelegationRevokedNotificationAsync(DelegationRevokedNotificationDto notification, CancellationToken cancellationToken)
+    {
+        var message = new OutboundMessageDto(
+            notification.RecipientPhone,
+            $"Your delegation to pick up parcel {notification.TrackingCode} has been revoked. Your pickup code is no longer valid.");
+
+        return SendAsync(message, cancellationToken);
+    }
 }
