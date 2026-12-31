@@ -36,6 +36,7 @@ app.MapLockerEndpoints();
 app.MapPickupEndpoints();
 app.MapRecoveryEndpoints();
 app.MapReturnEndpoints();
+app.MapPickupDelegationEndpoints();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {

@@ -101,16 +101,138 @@ public class PickupDelegationService : IPickupDelegationService
 
     public async Task<Result<DelegationCreatedDTO, PickupDelegationError>> GetByParcelIdAsync(Guid parcelId, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if (parcelId == Guid.Empty)
+        {
+            return Result<DelegationCreatedDTO, PickupDelegationError>.Failure(PickupDelegationError.ParcelNotFound);
+        }
+
+        var delegation = await _pickupDelegationRepository.GetByParcelIdAsync(parcelId, cancellationToken);
+
+        if (delegation is null)
+        {
+            return Result<DelegationCreatedDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationNotFound);
+        }
+
+        var resultDto = new DelegationCreatedDTO
+        {
+            DelegationId = delegation.Id,
+            QrCode = _pickupCodeService.Generate(),
+            ExpiresAt = delegation.ExpiresAt,
+            Status = delegation.Status
+        };
+
+        return Result<DelegationCreatedDTO, PickupDelegationError>.Success(resultDto);
     }
 
     public async Task<Result<PickupDelegationError>> RevokeDelegationAsync(Guid delegationId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        var delegation = await _pickupDelegationRepository.GetByIdAsync(delegationId, cancellationToken);
+
+        if (delegation is null)
+        {
+            return Result<PickupDelegationError>.Failure(PickupDelegationError.DelegationNotFound);
+        }
+
+        if (delegation.Status != PickupDelegationStatus.Used)
+        {
+            return Result<PickupDelegationError>.Failure(PickupDelegationError.DelegationAlreadyUsed);
+        }
+
+        delegation.Status = PickupDelegationStatus.Revoked;
+        delegation.RevokedAt = now;
+
+        await _pickupDelegationRepository.UpdateAsync(delegation, cancellationToken);
+
+        var saved = await _unitOfWork.TrySaveChangesAsync(cancellationToken);
+
+        if (!saved)
+        {
+            return Result<PickupDelegationError>.Failure(PickupDelegationError.PersistenceUnavailable);
+        }
+
+        var notificationDto = new DelegationRevokedNotificationDto
+        {
+            RecipientPhone = delegation.DelegatePhone,
+            TrackingCode = delegation.ParcelId.ToString(),
+        };
+
+        await _notificationService.SendDelegationRevokedNotificationAsync(notificationDto, cancellationToken);
+
+        return Result<PickupDelegationError>.Success();
     }
 
     public async Task<Result<ValidateDelegationQrDTO, PickupDelegationError>> ValidateAndUseQrCodeAsync(ValidateDelegationQrDTO dto, CancellationToken cancellationToken)
     {
-        throw new NotImplementedException();
+        if (dto.ParcelId == Guid.Empty)
+        {
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.ParcelNotFound);
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.QrCode))
+        {
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.InvalidQrCode);
+        }
+
+        var delegation = await _pickupDelegationRepository.GetByParcelIdAsync(dto.ParcelId, cancellationToken);
+
+        if (delegation is null)
+        {
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationNotFound);
+        }
+
+        switch (delegation.Status)
+        {
+            case PickupDelegationStatus.Revoked:
+                return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationRevoked);
+            case PickupDelegationStatus.Used:
+                return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationAlreadyUsed);
+            case PickupDelegationStatus.Locked:
+                return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationLocked);
+        }
+
+        if (delegation.ExpiresAt <= DateTimeOffset.UtcNow)
+        {
+            delegation.Status = PickupDelegationStatus.Expired;
+            await _pickupDelegationRepository.UpdateAsync(delegation, cancellationToken);
+            await _unitOfWork.TrySaveChangesAsync(cancellationToken);
+
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.DelegationExpired);
+        }
+
+        var isValid = _pickupCodeService.Verify(dto.QrCode, delegation.QrCodeHash);
+        if (!isValid)
+        {
+            delegation.FailedAttempts++;
+            if (delegation.FailedAttempts >= MaxFailedAttempts)
+            {
+                delegation.Status = PickupDelegationStatus.Locked;
+            }
+            await _pickupDelegationRepository.UpdateAsync(delegation, cancellationToken);
+
+            var saved = await _unitOfWork.TrySaveChangesAsync(cancellationToken);
+            if (!saved)
+            {
+                return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.PersistenceUnavailable);
+            }
+
+            var error = delegation.Status == PickupDelegationStatus.Locked
+                ? PickupDelegationError.DelegationLocked
+                : PickupDelegationError.InvalidQrCode;
+                
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(error);
+        }
+
+        delegation.Status = PickupDelegationStatus.Used;
+        delegation.UsedAt = DateTimeOffset.UtcNow;
+
+        await _pickupDelegationRepository.UpdateAsync(delegation, cancellationToken);
+
+        var savedSuccessfully = await _unitOfWork.TrySaveChangesAsync(cancellationToken);
+        if (!savedSuccessfully)
+        {
+            return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.PersistenceUnavailable);
+        }
+        
+        return Result<ValidateDelegationQrDTO, PickupDelegationError>.Success(dto);
     }
 }

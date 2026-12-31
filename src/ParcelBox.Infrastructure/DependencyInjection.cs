@@ -5,6 +5,7 @@ using ParcelBox.Application.Interfaces.External;
 using ParcelBox.Application.Interfaces.Persistence;
 using ParcelBox.Application.Interfaces.Repositories;
 using ParcelBox.Application.Interfaces.Security;
+using ParcelBox.Application.Service;
 using ParcelBox.Infrastructure.External;
 using ParcelBox.Infrastructure.Persistence;
 using ParcelBox.Infrastructure.Persistence.Repositories;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<ICompartmentRepository, CompartmentRepository>();
         services.AddScoped<IPickupAccessRepository, PickupAccessRepository>();
         services.AddScoped<IRecoveryRecordRepository, RecoveryRecordRepository>();
+        services.AddScoped<IPickupDelegationRepository, PickupDelegationRepository>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IPickupCodeService, PickupCodeService>();
 
