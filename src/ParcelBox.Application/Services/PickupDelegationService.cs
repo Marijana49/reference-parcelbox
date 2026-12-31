@@ -232,7 +232,7 @@ public class PickupDelegationService : IPickupDelegationService
         {
             return Result<ValidateDelegationQrDTO, PickupDelegationError>.Failure(PickupDelegationError.PersistenceUnavailable);
         }
-        
+
         return Result<ValidateDelegationQrDTO, PickupDelegationError>.Success(dto);
     }
 }

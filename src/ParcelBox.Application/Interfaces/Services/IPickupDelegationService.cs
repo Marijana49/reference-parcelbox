@@ -11,3 +11,4 @@ public interface IPickupDelegationService
     Task<Result<PickupDelegationError>> RevokeDelegationAsync(Guid delegationId, DateTimeOffset now, CancellationToken cancellationToken);
     Task<Result<ValidateDelegationQrDTO, PickupDelegationError>> ValidateAndUseQrCodeAsync(ValidateDelegationQrDTO dto, CancellationToken cancellationToken);
  }
+ 
