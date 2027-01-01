@@ -50,7 +50,7 @@ public static class PickupDelegationEndpoint
             : Results.Ok(new { status = "revoked"});
     }
 
-    private static async Task<IResult> ValidateAndUseQrCodeAsync(ValidateDelegationQrDTO dto, IPickupDelegationService service, CancellationToken cancellationToken)
+    private static async Task<IResult> ValidateAndUseQrCodeAsync(ValidateDelegationQrDto dto, IPickupDelegationService service, CancellationToken cancellationToken)
     {
         var result = await service.ValidateAndUseQrCodeAsync(dto, cancellationToken);
 

@@ -2,7 +2,7 @@ using ParcelBox.Domain.PickupDelegations.Enums;
 
 namespace ParcelBox.Application.Service.DTOs.PickupDelegations;
 
-public sealed class DelegationDetailsDTO
+public sealed class DelegationDetailsDto
 {
     public Guid DelegationId { get; set; }
     public Guid ParcelId { get; set; }
@@ -11,11 +11,11 @@ public sealed class DelegationDetailsDTO
     public int FailedAttempts { get; set; }
     
 
-    public DelegationDetailsDTO()
+    public DelegationDetailsDto()
     {
     }
 
-    public DelegationDetailsDTO(Guid delegationId, Guid parcelId, PickupDelegationStatus status, DateTimeOffset expiresAt, int failedAttempts)
+    public DelegationDetailsDto(Guid delegationId, Guid parcelId, PickupDelegationStatus status, DateTimeOffset expiresAt, int failedAttempts)
     {
         DelegationId = delegationId;
         ParcelId = parcelId;

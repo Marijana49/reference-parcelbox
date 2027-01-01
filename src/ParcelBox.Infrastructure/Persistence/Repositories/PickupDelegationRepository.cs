@@ -38,8 +38,9 @@ public class PickupDelegationRepository : IPickupDelegationRepository
         await _dbContext.PickupDelegations.AddAsync(delegation, cancellationToken);
     }
 
-    public async Task UpdateAsync(PickupDelegation delegation, CancellationToken cancellationToken)
+    public Task UpdateAsync(PickupDelegation delegation, CancellationToken cancellationToken)
     {
         _dbContext.PickupDelegations.Update(delegation);
+        return Task.CompletedTask;
     }
 }
